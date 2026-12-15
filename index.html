@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0ea5e9" />
+  <title>Sewa Jaring Tambak — Local JSON Edition</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/print.css" media="print" />
+</head>
+<body>
+  <!-- =========================================================
+       GATEKEEPER SCREEN (Koneksi Folder Lokal + Verifikasi PIN)
+       ========================================================= -->
+  <section id="gatekeeper-screen" class="gatekeeper-screen" aria-label="Layar Keamanan & Koneksi Database">
+    <div class="gatekeeper-backdrop"></div>
+    <div class="gatekeeper-card glass-panel">
+      <div class="gatekeeper-brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18M3 12h18M3 18h18M6 3v18M12 3v18M18 3v18" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Sewa Jaring Tambak</h1>
+          <p class="brand-subtitle">Sistem Manajemen Sewa Offline &bull; Local JSON</p>
+        </div>
+        <button id="btn-gatekeeper-theme" class="icon-btn" type="button" title="Ubah Tema Gelap/Terang" aria-label="Ubah Tema Gelap/Terang">
+          <span class="theme-icon-sun" aria-hidden="true">&#9728;</span>
+          <span class="theme-icon-moon" aria-hidden="true">&#9790;</span>
+        </button>
+      </div>
+
+      <!-- Step 1: Koneksi Folder / File JSON -->
+      <div class="gatekeeper-section">
+        <div class="section-label">
+          <span class="step-badge">1</span>
+          <span>Penyimpanan Lokal (<code>db_sewa_jaring.json</code>)</span>
+        </div>
+
+        <div id="db-status-box" class="db-status-box status-disconnected">
+          <span class="status-dot"></span>
+          <span id="db-status-text">Belum terhubung ke folder atau file database.</span>
+        </div>
+
+        <div class="gatekeeper-actions">
+          <button id="btn-connect-folder" class="btn btn-primary btn-block" type="button">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+            </svg>
+            <span>Hubungkan Folder Lokal</span>
+          </button>
+
+          <div id="fallback-controls" class="fallback-controls">
+            <p id="fs-support-note" class="helper-text">
+              Atau gunakan mode fallback jika browser tidak mendukung akses folder langsung:
+            </p>
+            <div class="fallback-btn-row">
+              <label for="input-import-json" class="btn btn-secondary" role="button" tabindex="0">
+                <span>Muat File JSON</span>
+              </label>
+              <input id="input-import-json" type="file" accept=".json,application/json" hidden />
+              <button id="btn-new-fallback" class="btn btn-ghost" type="button">
+                Buat Data Baru
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Verifikasi PIN 6-Digit -->
+      <form id="pin-form" class="gatekeeper-section" autocomplete="off">
+        <div class="section-label">
+          <span class="step-badge">2</span>
+          <span>Verifikasi PIN 6-Digit</span>
+        </div>
+
+        <div class="pin-input-wrapper">
+          <input
+            id="pin-input"
+            class="pin-input"
+            type="password"
+            inputmode="numeric"
+            pattern="[0-9]{6}"
+            maxlength="6"
+            placeholder="••••••"
+            aria-label="Masukkan PIN 6 digit"
+            disabled
+            required
+          />
+          <button id="btn-toggle-pin" class="icon-btn pin-toggle-btn" type="button" title="Tampilkan/Sembunyikan PIN" aria-label="Tampilkan atau sembunyikan PIN" disabled>
+            &#128065;
+          </button>
+        </div>
+
+        <div class="pin-dots" id="pin-dots" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+
+        <p id="pin-error" class="error-text" role="alert" hidden></p>
+        <p class="helper-text">PIN default untuk database baru: <code>123456</code></p>
+
+        <button id="btn-verify-pin" class="btn btn-accent btn-block" type="submit" disabled>
+          Buka Aplikasi
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       MAIN APPLICATION SHELL (Tersembunyi sampai gatekeeper lolos)
+       ========================================================= -->
+  <div id="app-shell" class="app-shell" hidden>
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar glass-panel" aria-label="Navigasi Utama">
+      <div class="sidebar-header">
+        <div class="brand-icon small" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M3 6h18M3 12h18M3 18h18M6 3v18M12 3v18M18 3v18" />
+          </svg>
+        </div>
+        <div class="sidebar-brand-text">
+          <strong>Sewa Jaring</strong>
+          <small>Tambak Edition</small>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" role="tablist" aria-label="Menu Desktop">
+        <button class="nav-item active" data-tab="dashboard" type="button" role="tab" aria-selected="true">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="9" rx="1" />
+            <rect x="14" y="3" width="7" height="5" rx="1" />
+            <rect x="14" y="12" width="7" height="9" rx="1" />
+            <rect x="3" y="16" width="7" height="5" rx="1" />
+          </svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-tab="transaksi" type="button" role="tab" aria-selected="false">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+            <rect x="9" y="3" width="6" height="4" rx="1" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+          <span>Transaksi</span>
+        </button>
+        <button class="nav-item" data-tab="master" type="button" role="tab" aria-selected="false">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+            <path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12" />
+          </svg>
+          <span>Master Data</span>
+        </button>
+        <button class="nav-item" data-tab="settings" type="button" role="tab" aria-selected="false">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span>Pengaturan</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sync-pill" id="sidebar-sync-pill">
+          <span class="status-dot"></span>
+          <span id="sidebar-sync-text">Lokal</span>
+        </div>
+        <button id="btn-download-json-sidebar" class="btn btn-secondary btn-sm btn-block" type="button">
+          Unduh Backup JSON
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrapper">
+      <!-- Top Bar -->
+      <header class="topbar glass-panel">
+        <div class="topbar-left">
+          <h2 id="page-title" class="page-title">Dashboard</h2>
+          <span id="topbar-db-badge" class="badge badge-info">Mode Lokal</span>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-download-json" class="btn btn-secondary btn-sm mobile-only-flex" type="button" title="Simpan / Unduh JSON">
+            Simpan JSON
+          </button>
+          <button id="btn-theme-toggle" class="icon-btn" type="button" title="Ubah Tema Gelap/Terang" aria-label="Ubah Tema Gelap/Terang">
+            <span class="theme-icon-sun" aria-hidden="true">&#9728;</span>
+            <span class="theme-icon-moon" aria-hidden="true">&#9790;</span>
+          </button>
+          <button id="btn-lock-app" class="icon-btn" type="button" title="Kunci Aplikasi" aria-label="Kunci Aplikasi">
+            &#128274;
+          </button>
+        </div>
+      </header>
+
+      <!-- Tab Content Views -->
+      <main class="content-area">
+        <section id="view-dashboard" class="tab-view active" role="tabpanel">
+          <div class="glass-panel placeholder-card">
+            <h3>Dashboard Ringkasan</h3>
+            <p>Pondasi database lokal &amp; keamanan aktif. Modul KPI &amp; grafik akan diintegrasikan pada tahap berikutnya.</p>
+            <div id="foundation-summary" class="foundation-summary"></div>
+          </div>
+        </section>
+
+        <section id="view-transaksi" class="tab-view" role="tabpanel" hidden>
+          <div class="glass-panel placeholder-card">
+            <h3>Transaksi Sewa &amp; Pengembalian</h3>
+            <p>Modul transaksi akan diintegrasikan pada tahap berikutnya.</p>
+          </div>
+        </section>
+
+        <section id="view-master" class="tab-view" role="tabpanel" hidden>
+          <div class="glass-panel placeholder-card">
+            <h3>Master Jaring &amp; Data Penyewa</h3>
+            <p>Modul master data akan diintegrasikan pada tahap berikutnya.</p>
+          </div>
+        </section>
+
+        <section id="view-settings" class="tab-view" role="tabpanel" hidden>
+          <div class="glass-panel placeholder-card">
+            <h3>Pengaturan Aplikasi</h3>
+            <p>Modul pengaturan tarif, PIN, dan Telegram akan diintegrasikan pada tahap berikutnya.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-nav glass-panel" role="tablist" aria-label="Menu Mobile">
+      <button class="nav-item active" data-tab="dashboard" type="button" role="tab" aria-selected="true">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="9" rx="1" />
+          <rect x="14" y="3" width="7" height="5" rx="1" />
+          <rect x="14" y="12" width="7" height="9" rx="1" />
+          <rect x="3" y="16" width="7" height="5" rx="1" />
+        </svg>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-item" data-tab="transaksi" type="button" role="tab" aria-selected="false">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+          <rect x="9" y="3" width="6" height="4" rx="1" />
+          <path d="M9 12h6M9 16h4" />
+        </svg>
+        <span>Transaksi</span>
+      </button>
+      <button class="nav-item" data-tab="master" type="button" role="tab" aria-selected="false">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+          <path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12" />
+        </svg>
+        <span>Master</span>
+      </button>
+      <button class="nav-item" data-tab="settings" type="button" role="tab" aria-selected="false">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+        <span>Atur</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Area Cetak Struk (Khusus Print) -->
+  <div id="print-area" class="print-area" aria-hidden="true"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Registrasi Service Worker gagal:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
